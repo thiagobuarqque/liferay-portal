@@ -21,6 +21,7 @@ import com.liferay.portal.kernel.settings.SettingsLocatorHelper;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.PropsKeys;
@@ -157,13 +158,14 @@ public class SiteConfigurationResourceTest
 			{
 				externalReferenceCode =
 					ConfigurationTestUtil.TEST_FACTORY_CONFIGURATION_PID;
-				properties =
+				properties = HashMapBuilder.putAll(
 					ConfigurationTestUtil.
 						getRandomTestFactoryConfigurationProperties(
-							"groupKey",
-							StringBundler.concat(
-								testCompany.getWebId(), "--",
-								testGroup.getGroupKey()));
+							"companyWebId", testCompany.getWebId())
+				).put(
+					"groupExternalReferenceCode",
+					testGroup.getExternalReferenceCode()
+				).build();
 			}
 		};
 	}
@@ -179,13 +181,14 @@ public class SiteConfigurationResourceTest
 				{
 					externalReferenceCode =
 						ConfigurationTestUtil.TEST_CONFIGURATION_PID;
-					properties =
+					properties = HashMapBuilder.putAll(
 						ConfigurationTestUtil.
 							getRandomTestConfigurationProperties(
-								"groupKey",
-								StringBundler.concat(
-									testCompany.getWebId(), "--",
-									testGroup.getGroupKey()));
+								"companyWebId", testCompany.getWebId())
+					).put(
+						"groupExternalReferenceCode",
+						testGroup.getExternalReferenceCode()
+					).build();
 				}
 			});
 	}
@@ -206,13 +209,14 @@ public class SiteConfigurationResourceTest
 		return new SiteConfiguration() {
 			{
 				externalReferenceCode = "group-configuration-key";
-				properties =
+				properties = HashMapBuilder.putAll(
 					ConfigurationTestUtil.
 						getRandomConfigurationScreenProperties(
-							"groupKey",
-							StringBundler.concat(
-								testCompany.getWebId(), "--",
-								testGroup.getGroupKey()));
+							"companyWebId", testCompany.getWebId())
+				).put(
+					"groupExternalReferenceCode",
+					testGroup.getExternalReferenceCode()
+				).build();
 			}
 		};
 	}

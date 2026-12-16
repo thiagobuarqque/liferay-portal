@@ -16,7 +16,6 @@ import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.util.GetterUtil;
-import com.liferay.portal.kernel.util.StringUtil;
 
 import java.io.Serializable;
 
@@ -37,6 +36,8 @@ public class ConfigurationExportImportProcessorImpl
 			String pid, Dictionary<String, Object> properties)
 		throws PortalException {
 
+		boolean prepared = false;
+
 		for (ExtendedObjectClassDefinition.Scope scope :
 				ExtendedObjectClassDefinition.Scope.values()) {
 
@@ -52,41 +53,60 @@ public class ConfigurationExportImportProcessorImpl
 				continue;
 			}
 
-			Object groupInternalIdentifier = properties.get(
-				ExtendedObjectClassDefinition.Scope.GROUP.getPropertyKey());
+			Serializable portableIdentifier = null;
 
-			if (scope.equals(ExtendedObjectClassDefinition.Scope.COMPANY) &&
-				(groupInternalIdentifier != null)) {
+			if (scope.equals(ExtendedObjectClassDefinition.Scope.COMPANY)) {
+				portableIdentifier = _getWebId(
+					GetterUtil.getLong(internalIdentifier));
+			}
+			else if (scope.equals(ExtendedObjectClassDefinition.Scope.GROUP)) {
+				Group group = _groupLocalService.getGroup(
+					GetterUtil.getLong(internalIdentifier));
 
+				properties.put(
+					ExtendedObjectClassDefinition.Scope.COMPANY.
+						getPortablePropertyKey(),
+					_getWebId(group.getCompanyId()));
+
+				portableIdentifier = group.getExternalReferenceCode();
+			}
+			else {
 				continue;
 			}
 
-			Serializable portableIdentifier = _getPortableIdentifier(
-				scope, (Serializable)internalIdentifier);
-
-			if (portableIdentifier != null) {
-				if (_log.isInfoEnabled()) {
-					_log.info(
-						String.format(
-							"For pid %s: replacing internal identifier %s " +
-								"with portable identifier %s",
-							pid, internalIdentifier, portableIdentifier));
-				}
-
-				properties.put(
-					scope.getPortablePropertyKey(), portableIdentifier);
-
-				return true;
+			if (_log.isInfoEnabled()) {
+				_log.info(
+					String.format(
+						"For pid %s: replacing internal identifier %s with " +
+							"portable identifier %s",
+						pid, internalIdentifier, portableIdentifier));
 			}
+
+			properties.put(scope.getPortablePropertyKey(), portableIdentifier);
+
+			prepared = true;
 		}
 
-		return false;
+		return prepared;
 	}
 
 	@Override
 	public boolean prepareForImport(
 			String pid, Dictionary<String, Object> properties)
 		throws PortalException {
+
+		if (properties.get("groupKey") != null) {
+			throw new PortalException(
+				StringBundler.concat(
+					"Unable to import configuration ", pid,
+					" because property \"groupKey\" is no longer supported. ",
+					"Use \"companyWebId\" and \"groupExternalReferenceCode\" ",
+					"instead."));
+		}
+
+		boolean prepared = false;
+
+		long companyId = 0;
 
 		for (ExtendedObjectClassDefinition.Scope scope :
 				ExtendedObjectClassDefinition.Scope.values()) {
@@ -103,104 +123,59 @@ public class ConfigurationExportImportProcessorImpl
 				continue;
 			}
 
-			Serializable internalIdentifier = _getInternalIdentifier(
-				scope, (Serializable)portableIdentifier);
+			Serializable internalIdentifier = null;
 
-			if (internalIdentifier != null) {
-				if (_log.isInfoEnabled()) {
-					_log.info(
-						String.format(
-							"For pid %s: replacing portable identifier %s " +
-								"with internal identifier %s",
-							pid, portableIdentifier, internalIdentifier));
-				}
+			if (scope.equals(ExtendedObjectClassDefinition.Scope.COMPANY)) {
+				Company company = _companyLocalService.getCompanyByWebId(
+					(String)portableIdentifier);
 
-				properties.put(scope.getPropertyKey(), internalIdentifier);
+				companyId = company.getCompanyId();
 
-				if (scope.equals(ExtendedObjectClassDefinition.Scope.GROUP)) {
-					Group group = _getGroup((String)portableIdentifier);
-
-					properties.put(
-						ExtendedObjectClassDefinition.Scope.COMPANY.
-							getPropertyKey(),
-						group.getCompanyId());
-				}
-
-				return true;
+				internalIdentifier = companyId;
 			}
+			else if (scope.equals(ExtendedObjectClassDefinition.Scope.GROUP)) {
+				if (companyId == 0) {
+					throw new PortalException(
+						StringBundler.concat(
+							"Unable to import configuration ", pid,
+							" because property \"",
+							ExtendedObjectClassDefinition.Scope.COMPANY.
+								getPortablePropertyKey(),
+							"\" is required with property \"",
+							portablePropertyKey, "\""));
+				}
+
+				Group group =
+					_groupLocalService.getGroupByExternalReferenceCode(
+						(String)portableIdentifier, companyId);
+
+				internalIdentifier = group.getGroupId();
+			}
+			else {
+				continue;
+			}
+
+			if (_log.isInfoEnabled()) {
+				_log.info(
+					String.format(
+						"For pid %s: replacing portable identifier %s with " +
+							"internal identifier %s",
+						pid, portableIdentifier, internalIdentifier));
+			}
+
+			properties.put(scope.getPropertyKey(), internalIdentifier);
+
+			prepared = true;
 		}
 
-		return false;
+		return prepared;
 	}
 
-	private Group _getGroup(String portableIdentifier) throws PortalException {
-		String[] parts = StringUtil.split(portableIdentifier, _SEPARATOR);
+	private String _getWebId(long companyId) throws PortalException {
+		Company company = _companyLocalService.getCompany(companyId);
 
-		String webId = parts[0];
-
-		long companyId = GetterUtil.getLong(
-			_getInternalIdentifier(
-				ExtendedObjectClassDefinition.Scope.COMPANY, webId));
-
-		if (companyId == 0L) {
-			return null;
-		}
-
-		String groupKey = parts[1];
-
-		return _groupLocalService.getGroup(companyId, groupKey);
+		return company.getWebId();
 	}
-
-	private Serializable _getInternalIdentifier(
-			ExtendedObjectClassDefinition.Scope scope,
-			Serializable portableIdentifier)
-		throws PortalException {
-
-		if (scope.equals(ExtendedObjectClassDefinition.Scope.COMPANY)) {
-			Company company = _companyLocalService.getCompanyByWebId(
-				(String)portableIdentifier);
-
-			return company.getCompanyId();
-		}
-
-		if (!scope.equals(ExtendedObjectClassDefinition.Scope.GROUP)) {
-			return null;
-		}
-
-		Group group = _getGroup((String)portableIdentifier);
-
-		if (group == null) {
-			return null;
-		}
-
-		return group.getGroupId();
-	}
-
-	private Serializable _getPortableIdentifier(
-			ExtendedObjectClassDefinition.Scope scope, Serializable scopePK)
-		throws PortalException {
-
-		if (scope.equals(ExtendedObjectClassDefinition.Scope.COMPANY)) {
-			Company company = _companyLocalService.getCompany(
-				GetterUtil.getLong(scopePK));
-
-			return company.getWebId();
-		}
-
-		if (!scope.equals(ExtendedObjectClassDefinition.Scope.GROUP)) {
-			return null;
-		}
-
-		Group group = _groupLocalService.getGroup(GetterUtil.getLong(scopePK));
-
-		return StringBundler.concat(
-			_getPortableIdentifier(
-				ExtendedObjectClassDefinition.Scope.COMPANY,
-				group.getCompanyId()),
-			_SEPARATOR, group.getGroupKey());
-	}
-
-	private static final String _SEPARATOR = "--";
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		ConfigurationExportImportProcessorImpl.class);

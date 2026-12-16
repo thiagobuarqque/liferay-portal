@@ -29,7 +29,7 @@ export const test = mergeTests(
 );
 
 const DEFAULT_VIRTUAL_INSTANCE_NAME = 'www.able.com';
-const GUEST_SITE_NAME = 'Guest';
+const GUEST_SITE_EXTERNAL_REFERENCE_CODE = 'L_GUEST';
 
 test('Check that Site OSGI configurations can be used across different systems.', async ({
 	browser,
@@ -47,13 +47,20 @@ test('Check that Site OSGI configurations can be used across different systems.'
 			.first()
 			.getByRole('combobox');
 
-	async function expectExportedConfigurationToHaveSiteName(
-		systemUrl: string,
-		siteName: string,
+	async function expectExportedConfigurationToHaveSite(
+		companyWebId: string,
+		siteExternalReferenceCode: string,
 		targetPage?: Page
 	) {
-		expect(await getExportedConfiguration(targetPage || page)).toContain(
-			`groupKey="${systemUrl}--${siteName}"`
+		const exportedConfiguration = await getExportedConfiguration(
+			targetPage || page
+		);
+
+		expect(exportedConfiguration).toContain(
+			`companyWebId="${companyWebId}"`
+		);
+		expect(exportedConfiguration).toContain(
+			`groupExternalReferenceCode="${siteExternalReferenceCode}"`
 		);
 	}
 
@@ -121,9 +128,9 @@ test('Check that Site OSGI configurations can be used across different systems.'
 			await waitForAlert(virtualInstancePage);
 
 			await expect(defaultValuesAlertVirtualInstance).toBeHidden();
-			await expectExportedConfigurationToHaveSiteName(
+			await expectExportedConfigurationToHaveSite(
 				DEFAULT_VIRTUAL_INSTANCE_NAME,
-				GUEST_SITE_NAME,
+				GUEST_SITE_EXTERNAL_REFERENCE_CODE,
 				virtualInstancePage
 			);
 		});
@@ -135,9 +142,9 @@ test('Check that Site OSGI configurations can be used across different systems.'
 
 			await expect(firstAllowedAccountType()).not.toHaveText('Business');
 
-			await expectExportedConfigurationToHaveSiteName(
+			await expectExportedConfigurationToHaveSite(
 				'liferay.com',
-				GUEST_SITE_NAME
+				GUEST_SITE_EXTERNAL_REFERENCE_CODE
 			);
 
 			await siteSettingsPage.resetToDefaultValues();
