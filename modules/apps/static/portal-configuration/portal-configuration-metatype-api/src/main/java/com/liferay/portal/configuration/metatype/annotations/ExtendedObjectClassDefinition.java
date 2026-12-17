@@ -74,7 +74,7 @@ public @interface ExtendedObjectClassDefinition {
 	public enum Scope {
 
 		COMPANY("companyWebId", "companyId", "company"),
-		GROUP("groupKey", "groupId", "group"),
+		GROUP("groupExternalReferenceCode", "groupId", "group"),
 		PORTLET_INSTANCE(
 			"portletInstanceKey", "portletInstanceId", "portlet-instance"),
 		SYSTEM(null, null, "system");

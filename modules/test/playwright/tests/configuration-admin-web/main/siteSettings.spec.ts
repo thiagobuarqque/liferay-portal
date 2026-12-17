@@ -45,9 +45,14 @@ test('Asserts that site scoped OSGi configurations can be used across different 
 		.first()
 		.getByRole('combobox');
 
-	async function expectExportedConfigurationToHaveSiteName(siteName: string) {
-		expect(await getExportedConfiguration(page)).toContain(
-			`groupKey="liferay.com--${siteName}"`
+	async function expectExportedConfigurationToHaveSite(
+		siteExternalReferenceCode: string
+	) {
+		const exportedConfiguration = await getExportedConfiguration(page);
+
+		expect(exportedConfiguration).toContain('companyWebId="liferay.com"');
+		expect(exportedConfiguration).toContain(
+			`groupExternalReferenceCode="${siteExternalReferenceCode}"`
 		);
 	}
 
@@ -68,7 +73,7 @@ test('Asserts that site scoped OSGi configurations can be used across different 
 		await siteSettingsPage.saveConfiguration();
 
 		await expect(siteSettingsPage.defaultValuesAlert).toBeHidden();
-		await expectExportedConfigurationToHaveSiteName(site.name);
+		await expectExportedConfigurationToHaveSite(site.externalReferenceCode);
 	});
 
 	await test.step('Assert custom configuration is applied and can be restored to default', async () => {
@@ -76,7 +81,7 @@ test('Asserts that site scoped OSGi configurations can be used across different 
 
 		await expect(siteSettingsPage.defaultValuesAlert).toBeHidden();
 		await expect(firstAllowedAccountType).not.toHaveText('Business');
-		await expectExportedConfigurationToHaveSiteName('Guest');
+		await expectExportedConfigurationToHaveSite('L_GUEST');
 
 		await siteSettingsPage.resetToDefaultValues();
 

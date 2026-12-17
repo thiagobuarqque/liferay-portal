@@ -7,20 +7,24 @@ package com.liferay.configuration.admin.internal.exportimport.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.configuration.admin.exportimport.ConfigurationExportImportProcessor;
-import com.liferay.portal.configuration.metatype.annotations.ExtendedObjectClassDefinition;
+import com.liferay.petra.string.StringBundler;
+import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.service.CompanyLocalService;
+import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.HashMapDictionary;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
 import java.util.Dictionary;
+import java.util.Map;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -58,41 +62,53 @@ public class ConfigurationExportImportProcessorTest {
 			_configurationExportImportProcessor.prepareForExport(
 				pid, dictionary));
 
-		ExtendedObjectClassDefinition.Scope companyScope =
-			ExtendedObjectClassDefinition.Scope.COMPANY;
-
-		String companyScopePropertyKey = companyScope.getPropertyKey();
-
 		dictionary = HashMapDictionaryBuilder.<String, Object>put(
-			companyScopePropertyKey, _company.getCompanyId()
+			"companyId", _company.getCompanyId()
 		).build();
 
 		Assert.assertTrue(
 			_configurationExportImportProcessor.prepareForExport(
 				pid, dictionary));
 
-		Assert.assertNull(dictionary.get(companyScopePropertyKey));
-		Assert.assertEquals(
-			_getCompanyPortableIdentifier(),
-			dictionary.get(companyScope.getPortablePropertyKey()));
-
-		ExtendedObjectClassDefinition.Scope groupScope =
-			ExtendedObjectClassDefinition.Scope.GROUP;
-
-		String groupScopePropertyKey = groupScope.getPropertyKey();
+		_assertEquals(
+			dictionary,
+			HashMapBuilder.<String, Object>put(
+				"companyWebId", _company.getWebId()
+			).build());
 
 		dictionary = HashMapDictionaryBuilder.<String, Object>put(
-			groupScopePropertyKey, _group.getGroupId()
+			"companyId", _company.getCompanyId()
+		).put(
+			"groupId", _group.getGroupId()
 		).build();
 
 		Assert.assertTrue(
 			_configurationExportImportProcessor.prepareForExport(
 				pid, dictionary));
 
-		Assert.assertNull(dictionary.get(groupScopePropertyKey));
-		Assert.assertEquals(
-			_getGroupPortableIdentifier(),
-			dictionary.get(groupScope.getPortablePropertyKey()));
+		_assertEquals(
+			dictionary,
+			HashMapBuilder.<String, Object>put(
+				"companyWebId", _company.getWebId()
+			).put(
+				"groupExternalReferenceCode", _group.getExternalReferenceCode()
+			).build());
+
+		dictionary = HashMapDictionaryBuilder.<String, Object>put(
+			"groupId", _group.getGroupId()
+		).build();
+
+		Assert.assertTrue(
+			_configurationExportImportProcessor.prepareForExport(
+				pid, dictionary));
+
+		_assertEquals(
+			dictionary,
+			HashMapBuilder.<String, Object>put(
+				"companyWebId", _company.getWebId()
+			).put(
+				"groupExternalReferenceCode", _group.getExternalReferenceCode()
+			).build());
 	}
 
 	@Test
@@ -105,50 +121,95 @@ public class ConfigurationExportImportProcessorTest {
 			_configurationExportImportProcessor.prepareForImport(
 				pid, dictionary));
 
-		ExtendedObjectClassDefinition.Scope companyScope =
-			ExtendedObjectClassDefinition.Scope.COMPANY;
-
-		String companyScopePortablePropertyKey =
-			companyScope.getPortablePropertyKey();
-
 		dictionary = HashMapDictionaryBuilder.<String, Object>put(
-			companyScopePortablePropertyKey, _getCompanyPortableIdentifier()
+			"companyWebId", _company.getWebId()
 		).build();
 
 		Assert.assertTrue(
 			_configurationExportImportProcessor.prepareForImport(
 				pid, dictionary));
 
-		Assert.assertNull(dictionary.get(companyScopePortablePropertyKey));
-		Assert.assertEquals(
-			_company.getCompanyId(),
-			dictionary.get(companyScope.getPropertyKey()));
-
-		ExtendedObjectClassDefinition.Scope groupScope =
-			ExtendedObjectClassDefinition.Scope.GROUP;
-
-		String groupScopePortablePropertyKey =
-			groupScope.getPortablePropertyKey();
+		_assertEquals(
+			dictionary,
+			HashMapBuilder.<String, Object>put(
+				"companyId", _company.getCompanyId()
+			).build());
 
 		dictionary = HashMapDictionaryBuilder.<String, Object>put(
-			groupScopePortablePropertyKey, _getGroupPortableIdentifier()
+			"groupId", _group.getGroupId()
 		).build();
+
+		_configurationExportImportProcessor.prepareForExport(pid, dictionary);
+
+		_group.setGroupKey(RandomTestUtil.randomString());
+
+		_group = _groupLocalService.updateGroup(_group);
 
 		Assert.assertTrue(
 			_configurationExportImportProcessor.prepareForImport(
 				pid, dictionary));
 
-		Assert.assertNull(dictionary.get(groupScopePortablePropertyKey));
-		Assert.assertEquals(
-			_group.getGroupId(), dictionary.get(groupScope.getPropertyKey()));
+		_assertEquals(
+			dictionary,
+			HashMapBuilder.<String, Object>put(
+				"companyId", _company.getCompanyId()
+			).put(
+				"groupId", _group.getGroupId()
+			).build());
+
+		try {
+			_configurationExportImportProcessor.prepareForImport(
+				pid,
+				HashMapDictionaryBuilder.<String, Object>put(
+					"groupExternalReferenceCode", RandomTestUtil.randomString()
+				).build());
+
+			Assert.fail();
+		}
+		catch (PortalException portalException) {
+			Assert.assertEquals(
+				StringBundler.concat(
+					"Unable to import configuration ", pid,
+					" because property \"companyWebId\" is required with ",
+					"property \"groupExternalReferenceCode\""),
+				portalException.getMessage());
+		}
+
+		dictionary = HashMapDictionaryBuilder.<String, Object>put(
+			"companyWebId", _company.getWebId()
+		).put(
+			"groupKey", RandomTestUtil.randomString()
+		).build();
+
+		try {
+			_configurationExportImportProcessor.prepareForImport(
+				pid, dictionary);
+
+			Assert.fail();
+		}
+		catch (PortalException portalException) {
+			Assert.assertEquals(
+				StringBundler.concat(
+					"Unable to import configuration ", pid,
+					" because property \"groupKey\" is no longer supported. ",
+					"Use \"companyWebId\" and \"groupExternalReferenceCode\" ",
+					"instead."),
+				portalException.getMessage());
+		}
+
+		Assert.assertNull(dictionary.get("companyId"));
 	}
 
-	private String _getCompanyPortableIdentifier() {
-		return _company.getWebId();
-	}
+	private void _assertEquals(
+		Dictionary<String, Object> dictionary,
+		Map<String, Object> expectedMap) {
 
-	private String _getGroupPortableIdentifier() {
-		return _getCompanyPortableIdentifier() + "--" + _group.getGroupKey();
+		for (Map.Entry<String, Object> entry : expectedMap.entrySet()) {
+			Assert.assertEquals(
+				entry.getValue(), dictionary.get(entry.getKey()));
+		}
+
+		Assert.assertEquals(expectedMap.size(), dictionary.size());
 	}
 
 	private Company _company;
@@ -161,5 +222,8 @@ public class ConfigurationExportImportProcessorTest {
 		_configurationExportImportProcessor;
 
 	private Group _group;
+
+	@Inject
+	private GroupLocalService _groupLocalService;
 
 }
