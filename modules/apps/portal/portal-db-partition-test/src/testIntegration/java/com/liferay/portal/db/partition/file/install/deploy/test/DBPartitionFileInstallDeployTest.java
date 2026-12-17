@@ -89,6 +89,10 @@ public class DBPartitionFileInstallDeployTest extends BaseDBPartitionTestCase {
 					COMPANY_IDS[1])) {
 
 			_group = _groupLocalService.getCompanyGroup(COMPANY_IDS[1]);
+
+			_group.setExternalReferenceCode(RandomTestUtil.randomString());
+
+			_group = _groupLocalService.updateGroup(_group);
 		}
 	}
 
@@ -123,8 +127,7 @@ public class DBPartitionFileInstallDeployTest extends BaseDBPartitionTestCase {
 	public void testGroupScopedPortableKeyConfiguration() throws Exception {
 		_testGroupScopedConfiguration(
 			ExtendedObjectClassDefinition.Scope.GROUP.getPortablePropertyKey(),
-			StringBundler.concat(
-				"Test", COMPANY_IDS[1], "--", _group.getGroupKey()));
+			_group.getExternalReferenceCode());
 	}
 
 	@Test
@@ -254,6 +257,18 @@ public class DBPartitionFileInstallDeployTest extends BaseDBPartitionTestCase {
 						getPropertyKey());
 				sb.append(StringPool.EQUAL);
 				sb.append(_convertDictionaryValue(COMPANY_IDS[1]));
+			}
+			else if (supportedConfiguration &&
+					 dictionaryKey.equals(
+						 ExtendedObjectClassDefinition.Scope.GROUP.
+							 getPortablePropertyKey())) {
+
+				sb.append(StringPool.RETURN_NEW_LINE);
+				sb.append(
+					ExtendedObjectClassDefinition.Scope.COMPANY.
+						getPortablePropertyKey());
+				sb.append(StringPool.EQUAL);
+				sb.append(_convertDictionaryValue("Test" + COMPANY_IDS[1]));
 			}
 
 			sb.append(StringPool.RETURN_NEW_LINE);

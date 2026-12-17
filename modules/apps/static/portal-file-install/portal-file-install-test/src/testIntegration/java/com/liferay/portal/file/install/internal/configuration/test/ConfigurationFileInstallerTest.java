@@ -229,7 +229,9 @@ public class ConfigurationFileInstallerTest {
 
 			file = _addFile(
 				StringBundler.concat(
-					"groupKey=\"", webId, "--", group.getGroupKey(), "\""));
+					"companyWebId=\"", webId,
+					"\"\ngroupExternalReferenceCode=\"",
+					group.getExternalReferenceCode(), "\""));
 
 			configurationProperties = _replacePortableIdentifiers(
 				configurationFileInstaller, file);
@@ -237,18 +239,21 @@ public class ConfigurationFileInstallerTest {
 			Assert.assertEquals(
 				TestPropsValues.getCompanyId(),
 				configurationProperties.get("companyId"));
+			Assert.assertNull(
+				configurationProperties.get("groupExternalReferenceCode"));
 			Assert.assertEquals(
 				group.getGroupId(), configurationProperties.get("groupId"));
-			Assert.assertNull(configurationProperties.get("groupKey"));
 			Assert.assertEquals(
 				_toString(configurationProperties),
 				Files.readString(file.toPath()));
 
-			String groupKey = RandomTestUtil.randomString();
+			String externalReferenceCode = RandomTestUtil.randomString();
 
 			file = _addFile(
 				StringBundler.concat(
-					"groupKey=\"", webId, "--", groupKey, "\""));
+					"companyWebId=\"", webId,
+					"\"\ngroupExternalReferenceCode=\"", externalReferenceCode,
+					"\""));
 
 			try {
 				_replacePortableIdentifiers(configurationFileInstaller, file);
@@ -259,9 +264,49 @@ public class ConfigurationFileInstallerTest {
 				Assert.assertEquals(
 					StringBundler.concat(
 						"Unable to process ", file.getName(),
-						" because group key ", groupKey,
+						" because group external reference code ",
+						externalReferenceCode,
 						" does not exist for company ID ",
 						TestPropsValues.getCompanyId()),
+					illegalArgumentException.getMessage());
+			}
+
+			file = _addFile(
+				StringBundler.concat(
+					"groupExternalReferenceCode=\"",
+					group.getExternalReferenceCode(), "\""));
+
+			try {
+				_replacePortableIdentifiers(configurationFileInstaller, file);
+
+				Assert.fail();
+			}
+			catch (IllegalArgumentException illegalArgumentException) {
+				Assert.assertEquals(
+					StringBundler.concat(
+						"Unable to process ", file.getName(),
+						" because property \"companyWebId\" is required with ",
+						"property \"groupExternalReferenceCode\""),
+					illegalArgumentException.getMessage());
+			}
+
+			file = _addFile(
+				StringBundler.concat(
+					"companyWebId=\"", webId, "\"\ngroupKey=\"",
+					RandomTestUtil.randomString(), "\""));
+
+			try {
+				_replacePortableIdentifiers(configurationFileInstaller, file);
+
+				Assert.fail();
+			}
+			catch (IllegalArgumentException illegalArgumentException) {
+				Assert.assertEquals(
+					StringBundler.concat(
+						"Unable to process ", file.getName(),
+						" because property \"groupKey\" is no longer ",
+						"supported. Use \"companyWebId\" and ",
+						"\"groupExternalReferenceCode\" instead."),
 					illegalArgumentException.getMessage());
 			}
 

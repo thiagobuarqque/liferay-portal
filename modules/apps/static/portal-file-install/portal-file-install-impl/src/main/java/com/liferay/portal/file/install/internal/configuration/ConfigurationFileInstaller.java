@@ -23,7 +23,6 @@ import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.HashMapDictionary;
 import com.liferay.portal.kernel.util.PropsValues;
-import com.liferay.portal.kernel.util.StringUtil;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -361,7 +360,8 @@ public class ConfigurationFileInstaller implements FileInstaller {
 		return _configurationAdmin.getConfiguration(pid, StringPool.QUESTION);
 	}
 
-	private long _getGroupId(long companyId, String fileName, String groupKey)
+	private long _getGroupId(
+			long companyId, String externalReferenceCode, String fileName)
 		throws Exception {
 
 		try (SafeCloseable safeCloseable =
@@ -370,11 +370,11 @@ public class ConfigurationFileInstaller implements FileInstaller {
 			Connection connection = DataAccess.getConnection();
 
 			PreparedStatement preparedStatement = connection.prepareStatement(
-				"select groupId from Group_ where companyId = ? and groupKey " +
-					"= ?")) {
+				"select groupId from Group_ where companyId = ? and " +
+					"externalReferenceCode = ?")) {
 
 			preparedStatement.setLong(1, companyId);
-			preparedStatement.setString(2, groupKey);
+			preparedStatement.setString(2, externalReferenceCode);
 
 			try (ResultSet resultSet = preparedStatement.executeQuery()) {
 				if (resultSet.next()) {
@@ -385,8 +385,10 @@ public class ConfigurationFileInstaller implements FileInstaller {
 
 		throw new IllegalArgumentException(
 			StringBundler.concat(
-				"Unable to process ", fileName, " because group key ", groupKey,
-				" does not exist for company ID ", companyId));
+				"Unable to process ", fileName,
+				" because group external reference code ",
+				externalReferenceCode, " does not exist for company ID ",
+				companyId));
 	}
 
 	private String[] _parsePid(String path) {
@@ -417,39 +419,50 @@ public class ConfigurationFileInstaller implements FileInstaller {
 			ConfigurationProperties configurationProperties, File file)
 		throws Exception {
 
-		String groupKey = (String)configurationProperties.get(
+		if (configurationProperties.get("groupKey") != null) {
+			throw new IllegalArgumentException(
+				StringBundler.concat(
+					"Unable to process ", file.getName(),
+					" because property \"groupKey\" is no longer supported. ",
+					"Use \"companyWebId\" and \"groupExternalReferenceCode\" ",
+					"instead."));
+		}
+
+		String groupExternalReferenceCode = (String)configurationProperties.get(
 			ExtendedObjectClassDefinition.Scope.GROUP.getPortablePropertyKey());
 		String webId = (String)configurationProperties.get(
 			ExtendedObjectClassDefinition.Scope.COMPANY.
 				getPortablePropertyKey());
 
-		if ((groupKey == null) && (webId == null)) {
+		if (webId == null) {
+			if (groupExternalReferenceCode != null) {
+				throw new IllegalArgumentException(
+					StringBundler.concat(
+						"Unable to process ", file.getName(),
+						" because property \"companyWebId\" is required with ",
+						"property \"groupExternalReferenceCode\""));
+			}
+
 			return;
 		}
 
-		if (groupKey != null) {
-			String[] parts = StringUtil.split(groupKey, _SEPARATOR);
+		long companyId = _getCompanyId(file.getName(), webId);
 
-			long companyId = _getCompanyId(file.getName(), parts[0]);
+		configurationProperties.put(
+			ExtendedObjectClassDefinition.Scope.COMPANY.getPropertyKey(),
+			companyId);
 
-			configurationProperties.put(
-				ExtendedObjectClassDefinition.Scope.COMPANY.getPropertyKey(),
-				companyId);
+		configurationProperties.remove(
+			ExtendedObjectClassDefinition.Scope.COMPANY.
+				getPortablePropertyKey());
+
+		if (groupExternalReferenceCode != null) {
 			configurationProperties.put(
 				ExtendedObjectClassDefinition.Scope.GROUP.getPropertyKey(),
-				_getGroupId(companyId, file.getName(), parts[1]));
-
+				_getGroupId(
+					companyId, groupExternalReferenceCode, file.getName()));
 			configurationProperties.remove(
 				ExtendedObjectClassDefinition.Scope.GROUP.
-					getPortablePropertyKey());
-		}
-
-		if (webId != null) {
-			configurationProperties.put(
-				ExtendedObjectClassDefinition.Scope.COMPANY.getPropertyKey(),
-				_getCompanyId(file.getName(), webId));
-			configurationProperties.remove(
-				ExtendedObjectClassDefinition.Scope.COMPANY.
 					getPortablePropertyKey());
 		}
 
@@ -464,8 +477,6 @@ public class ConfigurationFileInstaller implements FileInstaller {
 			configurationProperties.save(writer);
 		}
 	}
-
-	private static final String _SEPARATOR = "--";
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		ConfigurationFileInstaller.class);

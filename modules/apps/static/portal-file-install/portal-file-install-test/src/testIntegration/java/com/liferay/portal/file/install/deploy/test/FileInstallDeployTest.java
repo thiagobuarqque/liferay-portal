@@ -305,7 +305,7 @@ public class FileInstallDeployTest {
 	public void testGroupScopedPortableKeyConfiguration() throws Exception {
 		_testScopedPortableKeyConfiguration(
 			ExtendedObjectClassDefinition.Scope.GROUP.getPortablePropertyKey(),
-			_company.getWebId() + "--" + _group.getGroupKey(),
+			_group.getExternalReferenceCode(),
 			ExtendedObjectClassDefinition.Scope.GROUP.getPropertyKey(),
 			String.valueOf(_group.getGroupId()));
 	}
@@ -403,6 +403,17 @@ public class FileInstallDeployTest {
 									StringPool.EQUAL, StringPool.QUOTE,
 									_company.getCompanyId(), StringPool.QUOTE);
 							}
+							else if (dictionaryKey.equals(
+										ExtendedObjectClassDefinition.Scope.
+											GROUP.getPortablePropertyKey())) {
+
+								content = StringBundler.concat(
+									content, StringPool.RETURN_NEW_LINE,
+									ExtendedObjectClassDefinition.Scope.COMPANY.
+										getPortablePropertyKey(),
+									StringPool.EQUAL, StringPool.QUOTE,
+									_company.getWebId(), StringPool.QUOTE);
+							}
 						}
 
 						Files.write(path, content.getBytes());
@@ -442,6 +453,17 @@ public class FileInstallDeployTest {
 									getPropertyKey(),
 								StringPool.EQUAL, StringPool.QUOTE,
 								_company.getCompanyId(), StringPool.QUOTE);
+						}
+						else if (dictionaryKey.equals(
+									ExtendedObjectClassDefinition.Scope.GROUP.
+										getPortablePropertyKey())) {
+
+							content = StringBundler.concat(
+								content, StringPool.RETURN_NEW_LINE,
+								ExtendedObjectClassDefinition.Scope.COMPANY.
+									getPortablePropertyKey(),
+								StringPool.EQUAL, StringPool.QUOTE,
+								_company.getWebId(), StringPool.QUOTE);
 						}
 					}
 
