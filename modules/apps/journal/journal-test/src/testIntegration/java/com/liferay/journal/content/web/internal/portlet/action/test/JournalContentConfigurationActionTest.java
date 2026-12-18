@@ -93,7 +93,7 @@ public class JournalContentConfigurationActionTest {
 			portletPreferencesMap.get("articleExternalReferenceCode"));
 		Assert.assertArrayEquals(
 			new String[] {StringPool.BLANK},
-			portletPreferencesMap.get("groupExternalReferenceCode"));
+			portletPreferencesMap.get("articleGroupExternalReferenceCode"));
 
 		_companyJournalArticle = JournalTestUtil.addArticle(
 			_company.getGroupId(),
@@ -109,7 +109,7 @@ public class JournalContentConfigurationActionTest {
 			portletPreferencesMap.get("articleExternalReferenceCode"));
 		Assert.assertArrayEquals(
 			new String[] {companyGroup.getExternalReferenceCode()},
-			portletPreferencesMap.get("groupExternalReferenceCode"));
+			portletPreferencesMap.get("articleGroupExternalReferenceCode"));
 
 		portletPreferencesMap = _processAction(
 			journalArticle1, mockLiferayPortletActionRequest);
@@ -119,7 +119,7 @@ public class JournalContentConfigurationActionTest {
 			portletPreferencesMap.get("articleExternalReferenceCode"));
 		Assert.assertArrayEquals(
 			new String[] {StringPool.BLANK},
-			portletPreferencesMap.get("groupExternalReferenceCode"));
+			portletPreferencesMap.get("articleGroupExternalReferenceCode"));
 	}
 
 	@Test
@@ -127,6 +127,7 @@ public class JournalContentConfigurationActionTest {
 		throws Exception {
 
 		_depotEntry = _depotEntryLocalService.addDepotEntry(
+			TestPropsValues.getUserId(),
 			HashMapBuilder.put(
 				LocaleUtil.getDefault(), RandomTestUtil.randomString()
 			).build(),
@@ -158,7 +159,7 @@ public class JournalContentConfigurationActionTest {
 			portletPreferencesMap.get("articleExternalReferenceCode"));
 		Assert.assertArrayEquals(
 			new String[] {depotGroup.getExternalReferenceCode()},
-			portletPreferencesMap.get("groupExternalReferenceCode"));
+			portletPreferencesMap.get("articleGroupExternalReferenceCode"));
 
 		JournalArticle journalArticle2 = JournalTestUtil.addArticle(
 			_group.getGroupId(),
@@ -172,7 +173,7 @@ public class JournalContentConfigurationActionTest {
 			portletPreferencesMap.get("articleExternalReferenceCode"));
 		Assert.assertArrayEquals(
 			new String[] {StringPool.BLANK},
-			portletPreferencesMap.get("groupExternalReferenceCode"));
+			portletPreferencesMap.get("articleGroupExternalReferenceCode"));
 	}
 
 	@Test
@@ -193,7 +194,7 @@ public class JournalContentConfigurationActionTest {
 
 		Assert.assertArrayEquals(
 			new String[] {companyGroup.getExternalReferenceCode()},
-			portletPreferencesMap.get("groupExternalReferenceCode"));
+			portletPreferencesMap.get("articleGroupExternalReferenceCode"));
 
 		portletPreferencesMap = _processAction(
 			null, mockLiferayPortletActionRequest);
@@ -203,7 +204,7 @@ public class JournalContentConfigurationActionTest {
 			portletPreferencesMap.get("articleExternalReferenceCode"));
 		Assert.assertArrayEquals(
 			new String[] {StringPool.BLANK},
-			portletPreferencesMap.get("groupExternalReferenceCode"));
+			portletPreferencesMap.get("articleGroupExternalReferenceCode"));
 	}
 
 	@Test
@@ -230,7 +231,7 @@ public class JournalContentConfigurationActionTest {
 			portletPreferencesMap.get("articleExternalReferenceCode"));
 		Assert.assertArrayEquals(
 			new String[] {companyGroup.getExternalReferenceCode()},
-			portletPreferencesMap.get("groupExternalReferenceCode"));
+			portletPreferencesMap.get("articleGroupExternalReferenceCode"));
 
 		JournalArticle journalArticle = JournalTestUtil.addArticle(
 			_group.getGroupId(),
@@ -244,7 +245,7 @@ public class JournalContentConfigurationActionTest {
 			portletPreferencesMap.get("articleExternalReferenceCode"));
 		Assert.assertArrayEquals(
 			new String[] {_group.getExternalReferenceCode()},
-			portletPreferencesMap.get("groupExternalReferenceCode"));
+			portletPreferencesMap.get("articleGroupExternalReferenceCode"));
 	}
 
 	@Test
@@ -279,7 +280,7 @@ public class JournalContentConfigurationActionTest {
 			portletPreferencesMap.get("articleExternalReferenceCode"));
 		Assert.assertArrayEquals(
 			new String[] {scopeGroup.getExternalReferenceCode()},
-			portletPreferencesMap.get("groupExternalReferenceCode"));
+			portletPreferencesMap.get("articleGroupExternalReferenceCode"));
 
 		JournalArticle journalArticle2 = JournalTestUtil.addArticle(
 			_group.getGroupId(),
@@ -293,7 +294,7 @@ public class JournalContentConfigurationActionTest {
 			portletPreferencesMap.get("articleExternalReferenceCode"));
 		Assert.assertArrayEquals(
 			new String[] {_group.getExternalReferenceCode()},
-			portletPreferencesMap.get("groupExternalReferenceCode"));
+			portletPreferencesMap.get("articleGroupExternalReferenceCode"));
 	}
 
 	private MockLiferayPortletActionRequest _getMockLiferayPortletActionRequest(

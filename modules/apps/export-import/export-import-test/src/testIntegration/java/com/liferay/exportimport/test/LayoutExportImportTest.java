@@ -1292,7 +1292,7 @@ public class LayoutExportImportTest extends BaseExportImportTestCase {
 				"articleExternalReferenceCode",
 				new String[] {journalArticle.getExternalReferenceCode()}
 			).put(
-				"groupExternalReferenceCode",
+				"articleGroupExternalReferenceCode",
 				new String[] {group.getExternalReferenceCode()}
 			).build());
 
@@ -1348,7 +1348,7 @@ public class LayoutExportImportTest extends BaseExportImportTestCase {
 		Group stagingGroup = group.getStagingGroup();
 
 		DepotEntry liveDepotEntry = _depotEntryLocalService.addDepotEntry(
-			RandomTestUtil.randomLocaleStringMap(),
+			TestPropsValues.getUserId(), RandomTestUtil.randomLocaleStringMap(),
 			RandomTestUtil.randomLocaleStringMap(),
 			DepotConstants.TYPE_ASSET_LIBRARY,
 			ServiceContextTestUtil.getServiceContext());
